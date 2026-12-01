@@ -159,16 +159,30 @@ function drawChart(hours, reference, duration) {
   ctx.lineJoin = "round";
   ctx.beginPath();
   let hasPoint = false;
+  let previousHour = null;
   hours.forEach((item, i) => {
     if (!item || !Number.isFinite(item.pm25)) return;
-    const x = pad.left + (i / 23) * plotW;
+    const [hour, minute] = item.time.slice(11, 16).split(":").map(Number);
+    const clockMinute = hour * 60 + minute;
+    const x = pad.left + (clockMinute / 1440) * plotW;
     const y = pad.top + plotH - (item.pm25 / max) * plotH;
-    if (!hasPoint) { ctx.moveTo(x, y); hasPoint = true; } else ctx.lineTo(x, y);
+    if (hasPoint && hour !== previousHour + 1) {
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    } else if (!hasPoint) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+    hasPoint = true;
+    previousHour = hour;
   });
   ctx.stroke();
   hours.forEach((item, i) => {
     if (!item || !Number.isFinite(item.pm25)) return;
-    const x = pad.left + (i / 23) * plotW;
+    const [hour, minute] = item.time.slice(11, 16).split(":").map(Number);
+    const x = pad.left + ((hour * 60 + minute) / 1440) * plotW;
     const y = pad.top + plotH - (item.pm25 / max) * plotH;
     ctx.fillStyle = "#218a68"; ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
   });

@@ -1,10 +1,21 @@
 function valueAcrossWindow(hours, startMinute, duration) {
+  const byLocalHour = new Map();
+  for (const item of hours) {
+    const match = /T(\d{2}):/.exec(item.time || "");
+    if (!match) continue;
+    const hour = Number(match[1]);
+    const entries = byLocalHour.get(hour) || [];
+    entries.push(item);
+    byLocalHour.set(hour, entries);
+  }
+
   let weighted = 0;
   let covered = 0;
   let highestAqi = null;
   for (let minute = startMinute; minute < startMinute + duration; minute += 15) {
-    const item = hours[Math.floor(minute / 60)];
-    if (!item || !Number.isFinite(item.pm25)) return null;
+    const matches = byLocalHour.get(Math.floor(minute / 60));
+    if (!matches || matches.length !== 1 || !Number.isFinite(matches[0].pm25)) return null;
+    const item = matches[0];
     const segment = Math.min(15, startMinute + duration - minute);
     weighted += item.pm25 * segment;
     covered += segment;
